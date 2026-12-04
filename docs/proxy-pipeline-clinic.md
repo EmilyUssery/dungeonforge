@@ -19,7 +19,7 @@ order.
 player with **DEF 3** in melee. Write the five numbers `trace()` returns for the standard order.
 Then write them for a pipeline where `DefenseStep` is moved to the **front**.
 
-> ✍️ _your answer_
+> Standard order (multiplier, ranged, defense, floor): `10 → 15 → 15 → 12 → 12`, so the player loses 12. Defense moved to the front: `10 → 7 → 11 → 11 → 11` (7 × 1.5 = 10.5, rounded to 11), so the player loses 11. Same rules, different answer, just because of the order.
 
 **D1.2** Now move `.then(new DefenseStep())` to the front of `standard()` and run:
 
@@ -32,15 +32,15 @@ WALK | grep 'DEF' | tail -1 | cut -c1-24
 
 Paste the failing tests and the three results. Put the code back.
 
-> ✍️ _your answer_
+> With `DefenseStep` first, 2 tests failed: `defenseComesOffAfterTheMultipliersAndBeforeTheFloor` and `theStandardPipelineListsItsRulesInOrder`. Walkthrough: 7 blows, 10 total damage (8 with the normal order), status line starts `Delver  HP 80/80  ATK`. Code put back.
 
 **D1.3** Which order is correct?
 
-> ✍️ _your answer_
+> The normal order is correct: defense comes after the multipliers. An enraged monster swings harder, and that full swing is what hits the armor; then armor blocks its points off whatever actually lands.
 
 **D1.4** In Week 13's `Combat`, where was this same decision made, and who made it?
 
-> ✍️ _your answer_
+> Just how the code happened to be typed. In Week 13 the rules sat inside the melee and ranged `case` arms of `Combat`, so the order was whichever line came first. Nobody decided it on purpose; it was pretty random. Now the order is written in one place, `DamagePipeline.standard()`, and tests guard it.
 
 ---
 
@@ -58,17 +58,17 @@ WALK | grep 'DEF' | tail -1 | cut -c1-24
 
 Paste the four results. Put the code back.
 
-> ✍️ _your answer_
+> With `MinimumDamageStep` before `DefenseStep`: 4 tests failed (`aBlowSmallerThanTheDefenseStillCostsOne`, `armorTakesExactlyItsDefenseOffEveryBlowThatClearsTheFloor`, `defenseComesOffAfterTheMultipliersAndBeforeTheFloor`, `theStandardPipelineListsItsRulesInOrder`). Walkthrough: 3 negative hits; the first was `Barrow Wight hits you for -2.`; status line `Delver  HP 80/80  ATK`. Code put back.
 
 **D2.2** The log says a Ghoul hit you for −5. Did you gain 5 HP? Find the line that answers that
 and quote it.
 
-> ✍️ _your answer_
+> No. The status line still says HP 80/80 (full health, not more). `Entity.takeDamage` stops it: `hp = Math.max(0, hp - Math.max(0, amount));` turns any negative amount into 0 before subtracting, so a −2 hit does nothing; it only looks wrong in the log.
 
 **D2.3** `MinimumDamageStep` is an *invariant* ("a blow that lands costs at least 1"), not a
 *modifier*. What in the code guarantees it stays last? Be exact.
 
-> ✍️ _your answer_
+> Nothing in Java forces it: when I moved it, the code still compiled and the game ran. Only two things keep it last: the order of the `.then(...)` lines in `DamagePipeline.standard()`, where `.then(new MinimumDamageStep())` is written last, and the tests that fail when someone moves it (`theStandardPipelineListsItsRulesInOrder` and `aBlowSmallerThanTheDefenseStillCostsOne`).
 
 ---
 
@@ -86,17 +86,25 @@ runs, and each one transforms the amount.
 | How many handlers act on one request? | | |
 | What does a handler return? | | |
 
-> ✍️ _your answer_
+> (Think customer support vs a car wash.)
+> 
+> | | Classic chain | `DamagePipeline` |
+> |---|---|---|
+> | Who decides whether the next handler runs? | Each handler decides for itself: handle it and stop, or pass it on | The pipeline's loop in `resolve()`; no step can stop it, every step always runs |
+> | How many handlers act on one request? | Usually one, the first that can handle it | All of them, in order |
+> | What does a handler return? | Either the result (handled) or it passes the request on | The new damage amount, which is handed to the next step |
+> 
+> Evidence: `everyStepSeesEveryHitBecauseThisIsAPipelineAndNotAChain` adds a step at the end and it sees every hit.
 
 **D3.2** Read `CommandParser.parse()` (Week 7). It checks: blank input → unknown verb → verb not
 allowed in this state → build the command. Which family is *that*, and what is your evidence?
 
-> ✍️ _your answer_
+> It looks like it could be both, because the checks always come in the same order like a pipeline. But it is really a chain (the Chain of Responsibility family): each check can stop everything and answer on its own, and then the later checks never run. Evidence: blank input returns a message straight away and never reaches the unknown-verb or state checks; a verb not allowed in this state is refused before any command is built.
 
 **D3.3** Suppose `DefenseStep` were allowed to stop the pipeline when it reduced a blow to zero
 or less. Name the rule that would silently stop holding.
 
-> ✍️ _your answer_
+> The minimum-damage rule: "a blow that lands always costs at least 1". `MinimumDamageStep` comes after `DefenseStep`, so if defense stopped the pipeline at 0 or below, the floor would never run and a weak hit against strong armor would cost 0. Nothing would crash; the rule would just quietly stop being true. (The step before it, the multiplier, has already run, so only the steps after defense get skipped.)
 
 ---
 
@@ -113,7 +121,14 @@ You have now written three classes that hold another object and stand in front o
 | Who creates it? | | | |
 | Can you stack several? | | | |
 
-> ✍️ _your answer_
+> (The decorator adds, the adapter translates, the proxy guards.)
+> 
+> | | `WeaponDecorator` (Wk 9) | `LegacyBestiaryAdapter` (Wk 12) | `LockedChest` (Wk 14) |
+> |---|---|---|---|
+> | Same interface as what it wraps? | Yes: is a `Weapon`, wraps a `Weapon` | No: is a `MonsterSource`, wraps a `LegacyBestiary` | Yes: is an `Item`, wraps a `Chest` (also an `Item`) |
+> | What does it do to a call? | Adds to the answer (more damage, a name prefix, value bonus), then passes it on | Translates the old bestiary's format into what the game expects | Guards: while locked it blocks some calls (`children()` empty, value 0) and passes others straight through (name, weight) |
+> | Who creates it? | The theme kits and `EnchantmentRegistry` (the `enchant` command) | `GameSession` | `BossRoomPopulator` |
+> | Can you stack several? | Yes: `WinterfellThemeKit` builds `new FrostWeapon(new VampiricWeapon(new BasicWeapon(...)))` | No: there is one old bestiary to translate | No: its constructor needs a real `Chest`, and a `LockedChest` is not a `Chest` |
 
 **D4.2** A `boolean locked` field inside `Chest`, checked in `Chest.children()`, would also have
 been exactly one `if`. Run this and then say what the proxy bought that the boolean would not,
@@ -124,7 +139,7 @@ git diff --stat <starter-sha> -- src/main/java/dungeonforge/items/Chest.java | w
 find src/main/java -name '*.java' -exec python3 scripts/codeonly.py {} \; | grep -c 'instanceof Chest'
 ```
 
-> ✍️ _your answer_
+> `git diff --stat` on `Chest.java` printed **0** lines: the proxy never touched `Chest`. `instanceof Chest` appears **3** times. What the proxy bought: every ordinary chest in the game has no lock code at all; the lock exists only where a chest is wrapped (the boss room), and `Chest` stays simple. What the boolean would have spared me: a locked chest would still be a `Chest`, so those 3 `instanceof Chest` checks would just work. With the proxy they don't recognize it, which is why `getChests` dropped to 0 and `TurnSnapshot` needed `memento()`.
 
 **D4.3** 🔨 Add this to `LockedChest` and run the tests:
 
