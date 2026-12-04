@@ -34,23 +34,21 @@ jshell --class-path target/classes scripts/heavytake.jsh 2>/dev/null
 > publishers LEVEL_ENTERED **0** · consumers **2** · publishers DELVE_SURVIVED **0** · consumers **2** · `populatorFor(` in GameWorld **0** · Deep Delver **0**  
 > heavytake: `floor 1 -> 1   carried false`  
 > (`populatorFor` and the heavy-take bug were already fixed in my Week 13 code.)
->
-> ✍️ _your answer_
 
 **0.2** The walkthrough reaches level 4. Why does it never print "Deep Delver"?
 
-> ✍️ _your answer_
+> Two classes listen for `LEVEL_ENTERED` (2 consumers), but no code ever published it (0 publishers). So the achievement system's Deep Delver code never even ran; even when the player went deep enough, it just didn't work.
 
 **0.3** `populatorFor(` appears once in `GameWorld`. Is that one a call or a declaration, and what
 does that tell you?
 
-> ✍️ _your answer_
+> In my code `populatorFor(` shows 0 in `GameWorld` because I had already deleted it. In the starter it appeared once as a declaration with no callers, which makes it dead code: it used to be needed, but `LevelGenerator` took over choosing populators in Week 10. Leaving an unused copy is risky, because someone could edit the wrong one or the two could drift apart.
 
 **0.4** `heavytake` puts a 99kg anvil on the floor and types `take anvil`. Your pack holds 60kg.
 Where is the anvil afterwards? Open `TakeCommand.doExecute` and name the two lines that are in
 the wrong order.
 
-> ✍️ _your answer_
+> In my code the anvil stays on the floor (`floor 1 -> 1   carried false`). The two lines that have to be in order are the weight check (`player().canCarry(...)`) and `it.remove()`. In the starter, `it.remove()` ran first, so a refused anvil was already gone from the floor and never reached the pack: it just disappeared. My `TakeCommand` already checked the weight first and removed it after, so I had fixed this in Week 13.
 
 **0.5** After US-10.4, run everything again and write the results. Which number did not move,
 and why is that acceptable this sprint?
@@ -58,7 +56,7 @@ and why is that acceptable this sprint?
 > After US-10.4: publishers LEVEL_ENTERED **1** · consumers **2** · publishers DELVE_SURVIVED **0** · consumers **2** · `populatorFor(` **0** · Deep Delver **0**  
 > heavytake: `floor 1 -> 1   carried false`
 >
-> ✍️ _your answer_
+> The `DELVE_SURVIVED` publishers stayed at 0. It kind of works now, but it still needs work: the game has no way to win yet, so there is no honest moment to publish "the player survived the dungeon." That is acceptable this sprint because it is a known carry-over for Week 15, when the game gets a real ending.
 
 ---
 
@@ -82,12 +80,12 @@ grep -c 'You die in the dark' /tmp/before-11.1.txt
 **1.2** Open `Combat.monsterActs`. A melee blow and a ranged blow are computed in two different
 `case` arms. List every rule about damage you can find in `Combat`, and say which arm applies it.
 
-> ✍️ _your answer_
+> **Both arms:** the state multiplier (enraged hits ×1.5, fleeing hits softer), and a minimum of 1 (`Math.max(1, ...)`). **Ranged arm only:** the ×0.8 ranged penalty, and a second minimum of 1 after the penalty. Four rules, split across two `case` arms, and the order they run in is only set by how the code happens to be nested.
 
 **1.3** If you had to add "defense reduces damage" today, how many places in `Combat` would you
 edit?
 
-> ✍️ _your answer_
+> Two places: the melee `case` arm and the ranged `case` arm, because each one calculated damage separately. If I forgot one, defense would only work against that kind of attack, for example armor would block melee hits but not ranged ones. The code doesn't force you to keep the two in sync, or even decide what order the rules run in.
 
 ---
 
@@ -108,11 +106,11 @@ grep 'DEF' /tmp/before-11.1.txt | tail -1
 **2.2** The status line says `DEF 3`. What has that 3 done for the player in eleven weeks?
 Answer with a number from 2.1.
 
-> ✍️ _your answer_
+> Nothing. Zero lines of code read `getDefense()` (the first number in 2.1), so the 3 was loaded from `config.json`, stored and printed on the status line, but it never reduced a single hit.
 
 **2.3** Every theme kit creates an `Armor`. What can a player do with one?
 
-> ✍️ _your answer_
+> Only carry it: pick it up, feel its weight in the pack, and count it as loot for its value. `Armor` has a `getDefense()`, but nothing called it, `instanceof Armor` appeared 0 times, and `equip` refused it (1 "cannot equip" in the walkthrough). You could not wear it.
 
 ---
 
@@ -126,11 +124,11 @@ printf 'equip sword\ndrop sword\nstatus\nquit\n' | java -cp target/classes dunge
 
 > **2** (lines saying `wielding` after dropping the sword)
 >
-> ✍️ _your answer_
+> It should be **0**. Once the sword is on the floor, you are not holding it any more, so the status line should not say "wielding". It said it 2 times, so dropping did not fully work.
 
 **3.2** Which command forgot something, and what?
 
-> ✍️ _your answer_
+> `DropCommand`. It took the sword out of the backpack (`removeItem`) but never took it out of the player's hand: it never called `unequip()`. So the player kept wielding a sword that was lying on the floor.
 
 ---
 
@@ -157,12 +155,12 @@ US-10.4 adds three `== Level` lines, and those are not this story's doing.)
 **4.2** `diff` printed 0 lines over a 419-line transcript with 30 blows in it. What does that
 prove, and what does it not prove?
 
-> ✍️ _your answer_
+> We changed the code, but nothing the player saw changed: the same 113 commands gave the same transcript, hit for hit, so the refactor did not break anything this game used. It does not prove every case is right: my transcript is 457 lines with only 7 blows and does not hit every combination (every monster state, ranged vs melee, every attack value). That is what the unit test `theThreeStepsReproduceWeek13ForEveryAttackStateAndKind` covers, comparing 240 cases against the old arithmetic.
 
 **4.3** Six new files and `Combat` got one line shorter. Was that a good trade *so far*?
 Be honest; §5 will change your answer.
 
-> ✍️ _your answer_
+> It depends on what we need to do next. On its own, not yet: six new files (`Hit`, `DamageStep`, `DamagePipeline` and three steps) to get exactly the same behavior as two `case` arms and a small helper is more code, not less. It only pays off if more damage rules are coming, and we knew defense was next. So at this point the pipeline is a cost paid ahead of time.
 
 ---
 
@@ -192,12 +190,12 @@ printf 'equip sword\ndrop sword\nstatus\nquit\n' | java -cp target/classes dunge
 
 > **1** failing test: `theStandardPipelineListsItsRulesInOrder`
 >
-> ✍️ _your answer_
+> Exactly one: `theStandardPipelineListsItsRulesInOrder`, because it lists the steps of `standard()` and a fourth step was added between the second and third. It is the only US-11.1 test that changed; every other one builds its own pipeline.
 
 **5.2** Every monster blow in the game just got 3 points weaker and 195 of 196 tests did not
 notice. Is that good news or bad news?
 
-> ✍️ _your answer_
+> Both, and it depends what you wanted the tests to guard. Good news: the US-11.1 tests build their own pipeline, so adding a rule cannot break them, and the old tests kept passing. Bad news: in all these weeks no test pinned down how much damage a monster blow actually costs the player in a real fight, so a change to every hit in the game went unnoticed.
 
 **5.3** Write the eight numbers from the second block and paste the status line.
 
@@ -207,18 +205,18 @@ notice. Is that good news or bad news?
 **5.4** Same 113 commands. Before: 30 blows, 247 damage, dead in the boss room. After: 33 blows,
 59 damage, alive. Why are there *more* blows?
 
-> ✍️ _your answer_
+> In my game the blow count did not change: 7 before and 7 after, because my player survived both times. What changed is the damage: 36 before, 8 after. In the instructor's game there were more blows only because his player used to die partway through, so the game ended early; with defense he survived, so more monsters got a turn.
 
 **5.5** `git diff --stat` on `Combat.java` printed nothing. Finish this sentence with numbers:
 "Adding the defense rule cost ___ new class(es) and ___ changed line(s) in the pipeline, and ___
 line(s) in `Combat`."
 
-> ✍️ _your answer_
+> Adding the defense rule cost **1** new class and **1** changed line in the pipeline, and **0** lines in `Combat`.
 
 **5.6** 33 blows cost 59 points, under 2 a blow, with `DEF 12`. Which step is doing most of the
 work now, and is that a pattern problem or a numbers problem?
 
-> ✍️ _your answer_
+> The minimum-damage step is doing most of the work: with `DEF 6`, most blows go below 1 and get floored back to 1, so 7 blows cost only 8 HP. That is a numbers (balance) problem, not a pattern problem: armor values are high compared to monster attack, and the pipeline makes fixing it a one-line change wherever we decide the fix belongs.
 
 ---
 
@@ -238,12 +236,12 @@ jshell --class-path target/classes scripts/worldcount.jsh 2>/dev/null
 
 **6.2** Five call sites read a chest's contents. Name the files they are in.
 
-> ✍️ _your answer_
+> Five call sites in three files: `CompositeIterator.java` (1), `TurnSnapshot.java` (3) and `CommandParser.java` (1).
 
 **6.3** Prediction, before you code: three places ask `instanceof Chest`. A `LockedChest` will
 *not* be a `Chest`. What will each of those three places do when it meets one?
 
-> ✍️ _your answer_
+> `Room.getChests()` will skip it, so the boss room will report 0 chests. `TurnSnapshot` will not save its contents the usual way, so undo needs the locked chest's own `memento()`. `CommandParser`'s room description will treat it as an ordinary floor item and print "On the floor: Tyrant's Hoard (locked, ...)".
 
 ---
 
@@ -268,31 +266,31 @@ bash scripts/verify_wk14.sh | tail -1
 **7.2** `take` cannot reach inside a locked hoard and `TakeCommand.java` did not change. Explain
 how, naming the one method that makes it true.
 
-> ✍️ _your answer_
+> `TakeCommand` walks the room with the composite iterator, which only goes inside an item through its `children()` method. `LockedChest.children()` returns an empty iterator while it is locked, so the walk never sees the treasure inside. The protection lives in that one method, not in `TakeCommand`.
 
 **7.3** Paste the `worldcount` line. Loot went from 35 to ___ and monsters from 26 to ___.
 Account for the loot change item by item, and say what the monster number proves.
 
 > worldcount: `loot 30  monsters 27  boss-room getChests 0` (before: `loot 31  monsters 27  boss-room getChests 1`)
 >
-> ✍️ _your answer_
+> Loot went from 31 to 30 and monsters stayed at 27. The 2 treasures in the hoard are now hidden behind the lock (−2), and the new key on the floor counts as 1 item (+1), so 31 − 2 + 1 = 30. Monsters unchanged proves the key was placed without a dice roll, so the rest of the dungeon was generated exactly the same.
 
 **7.4** `boss-room getChests` went from 1 to 0, and the hoard is still on the floor. Was your
 6.3 prediction right? Is this a bug today?
 
-> ✍️ _your answer_
+> Yes: `getChests` asks `instanceof Chest` and a `LockedChest` is not one, so the boss room reports 0. It is not a bug today, because only `look` uses `getChests` and `look` lists other containers through `children()`. But it is a trap for anyone who later uses `getChests` to mean "every container".
 
 **7.5** Paste the `WALK | grep` output. Which line shows protection and which shows the proxy
 getting out of the way?
 
 > `WALK | grep -n "Tyrant's"` printed nothing: my dungeon is laid out differently from the reference map, so the fixed walkthrough never reaches the boss room.
 >
-> ✍️ _your answer_
+> In a game that reaches the boss room, the line `On the floor: Tyrant's Hoard (locked, 11.5kg)` shows the protection, and `The Tyrant's Key turns. Tyrant's Hoard opens.` followed by the item list shows the proxy getting out of the way. My test `lookListsTheContentsOnlyOnceTheChestIsOpen` proves both.
 
 **7.6** The "locked" line says `11.5kg`. An empty chest weighs 5.0kg. What did the proxy just tell a
 player who has not found the key, and is that a defect?
 
-> ✍️ _your answer_
+> It tells the player there is about 6.5kg of something inside, so the chest is worth opening. That is not a defect: `getWeight()` is deliberately not guarded, because you can feel how heavy a real chest is without opening it.
 
 **7.7** File count and harness line.
 
@@ -305,22 +303,22 @@ player who has not found the key, and is that a defect?
 **8.1 Pipeline.** One thing it bought, with a number from §5. One thing it cost, with a number
 from §4.
 
-> ✍️ _your answer_
+> Bought: adding defense cost 1 new class, 1 line in the pipeline and 0 lines in `Combat` (§5). Cost: 6 new files for exactly the same behavior at first (§4, diff = 0).
 
 **8.2 Proxy.** One thing it bought, with a number from §7. One thing it cost, with a number
 from §7.
 
-> ✍️ _your answer_
+> Bought: `CompositeIterator`, `TakeCommand` and `Room` changed 0 lines, yet nothing can reach inside a locked chest (§7.1). Cost: 3 other files still had to learn the proxy exists (`BossRoomPopulator`, `TurnSnapshot`, `UnlockCommand`), and `getChests` silently stopped counting the hoard (§7.4).
 
 **8.3** Hours per story, actual:
 
 | Story | Points | Hours |
 |---|---|---|
-| US-10.4 | 1 | |
-| US-11.1 | 3 | |
-| US-11.2 | 3 | |
-| US-11.3 | 3 | |
+| US-10.4 | 1 | about 1.5 hours in total for all four stories, done together in one session (estimate) |
+| US-11.1 | 3 | (included above) |
+| US-11.2 | 3 | (included above) |
+| US-11.3 | 3 | (included above) |
 
 **8.4 Retro line.** One sentence: what will you do differently in Sprint 12?
 
-> ✍️ _your answer_
+> Make sure I don't mess up the code: unzip the starter over my project instead of into a separate folder, run `mvn test` before every commit, and keep a file closed in the editor while a tool is changing it.
