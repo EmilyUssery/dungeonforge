@@ -1,5 +1,6 @@
 package dungeonforge.commands;
 
+import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Weapon;
 
@@ -27,6 +28,12 @@ public class EquipCommand extends AbstractCommand {
         if (item == null) {
             bus().message("You are not carrying anything like that.");
             return false;
+        }
+        if (item instanceof Armor a) {
+            Armor before = player().wear(a);
+            bus().message("You put on the " + a.getName()
+                    + (before == null ? "." : ", taking off the " + before.getName() + "."));
+            return true;
         }
         if (!(item instanceof Weapon w)) {
             bus().message("You cannot equip " + item.getName() + ".");

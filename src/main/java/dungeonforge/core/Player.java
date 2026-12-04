@@ -1,6 +1,7 @@
 package dungeonforge.core;
 
 import dungeonforge.config.GameConfig;
+import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Weapon;
 
@@ -47,6 +48,9 @@ public class Player extends Entity {
      */
     private Weapon equippedWeapon;
 
+    /** WEEK 14 -- the armor being worn. It stays in the inventory, like the equipped weapon. */
+    private Armor wornArmor;
+
     public Weapon getEquippedWeapon() { return equippedWeapon; }
 
     /** Returns whatever was in the hand before, so the caller can put it away. */
@@ -69,6 +73,21 @@ public class Player extends Entity {
     @Override
     public int getAttackPower() {
         return attackPower + (equippedWeapon == null ? 0 : equippedWeapon.getDamage());
+    }
+
+    public Armor getWornArmor() { return wornArmor; }
+
+    /** Puts armor on and returns what was worn before (or null). wear(null) takes armor off. */
+    public Armor wear(Armor armor) {
+        Armor previous = this.wornArmor;
+        this.wornArmor = armor;
+        return previous;
+    }
+
+    /** WEEK 14 -- base defense plus the worn armor's. DefenseStep asks this, not the field. */
+    @Override
+    public int getDefense() {
+        return defense + (wornArmor == null ? 0 : wornArmor.getDefense());
     }
 
     /** Hit points the equipped weapon gives back on a landed blow. Zero for bare hands. */
@@ -124,9 +143,10 @@ public class Player extends Entity {
         // a real bug waiting to happen: the override above would never reach this line, and
         // `status` would keep reporting your unarmed damage forever. Call your own accessors.
         return name + "  HP " + hp + "/" + maxHp
-                + "  ATK " + getAttackPower() + "  DEF " + defense
+                + "  ATK " + getAttackPower() + "  DEF " + getDefense()
                 + "  Gold " + gold + "  XP " + xp
                 + "  Carry " + String.format("%.1f/%.1f", carriedWeight(), carryCapacity()) + "kg"
-                + (equippedWeapon == null ? "  (unarmed)" : "  wielding " + equippedWeapon.describe());
+                + (equippedWeapon == null ? "  (unarmed)" : "  wielding " + equippedWeapon.describe())
+                + (wornArmor == null ? "" : "  wearing " + wornArmor.getName());
     }
 }
