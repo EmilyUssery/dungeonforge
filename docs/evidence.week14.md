@@ -30,6 +30,11 @@ jshell --class-path target/classes scripts/heavytake.jsh 2>/dev/null
 
 **0.1** Write the six numbers and the `heavytake` line.
 
+> On my Week 13 code (before any Week 14 change):  
+> publishers LEVEL_ENTERED **0** · consumers **2** · publishers DELVE_SURVIVED **0** · consumers **2** · `populatorFor(` in GameWorld **0** · Deep Delver **0**  
+> heavytake: `floor 1 -> 1   carried false`  
+> (`populatorFor` and the heavy-take bug were already fixed in my Week 13 code.)
+>
 > ✍️ _your answer_
 
 **0.2** The walkthrough reaches level 4. Why does it never print "Deep Delver"?
@@ -50,6 +55,9 @@ the wrong order.
 **0.5** After US-10.4, run everything again and write the results. Which number did not move,
 and why is that acceptable this sprint?
 
+> After US-10.4: publishers LEVEL_ENTERED **1** · consumers **2** · publishers DELVE_SURVIVED **0** · consumers **2** · `populatorFor(` **0** · Deep Delver **0**  
+> heavytake: `floor 1 -> 1   carried false`
+>
 > ✍️ _your answer_
 
 ---
@@ -69,7 +77,7 @@ grep -c 'You die in the dark' /tmp/before-11.1.txt
 
 **1.1** Write the six numbers.
 
-> ✍️ _your answer_
+> takeDamage( **3** · damageFrom **3** · 0.8 **1** · blows landed on you **7** · total damage **36** · deaths **0**
 
 **1.2** Open `Combat.monsterActs`. A melee blow and a ranged blow are computed in two different
 `case` arms. List every rule about damage you can find in `Combat`, and say which arm applies it.
@@ -94,7 +102,8 @@ grep 'DEF' /tmp/before-11.1.txt | tail -1
 
 **2.1** Write the three numbers and paste the status line.
 
-> ✍️ _your answer_
+> getDefense() readers **0** · instanceof Armor **0** · cannot equip **1**  
+> `Delver  HP 79/80  ATK 15  DEF 3  Gold 238  XP 119  Carry 6.7/60.0kg  wielding Notched Shortsword [dmg 5] (2.5kg, 25g)`
 
 **2.2** The status line says `DEF 3`. What has that 3 done for the player in eleven weeks?
 Answer with a number from 2.1.
@@ -115,6 +124,8 @@ printf 'equip sword\ndrop sword\nstatus\nquit\n' | java -cp target/classes dunge
 
 **3.1** Write the number. What should it be?
 
+> **2** (lines saying `wielding` after dropping the sword)
+>
 > ✍️ _your answer_
 
 **3.2** Which command forgot something, and what?
@@ -140,7 +151,8 @@ US-10.4 adds three `== Level` lines, and those are not this story's doing.)
 
 **4.1** Write the seven numbers.
 
-> ✍️ _your answer_
+> takeDamage( **2** · damageFrom **0** · 0.8 **0** · diff lines **0** · files in damage/ **6** · tests **196**  
+> (my walkthrough transcript is 457 lines with 7 blows)
 
 **4.2** `diff` printed 0 lines over a 419-line transcript with 30 blows in it. What does that
 prove, and what does it not prove?
@@ -178,6 +190,8 @@ printf 'equip sword\ndrop sword\nstatus\nquit\n' | java -cp target/classes dunge
 
 **5.1** How many tests failed the moment defense started working? Name them.
 
+> **1** failing test: `theStandardPipelineListsItsRulesInOrder`
+>
 > ✍️ _your answer_
 
 **5.2** Every monster blow in the game just got 3 points weaker and 195 of 196 tests did not
@@ -187,7 +201,8 @@ notice. Is that good news or bad news?
 
 **5.3** Write the eight numbers from the second block and paste the status line.
 
-> ✍️ _your answer_
+> Combat diff lines **0** · `new DefenseStep()` **1** · blows **7** · total damage **8** · deaths **0** · cannot equip **0** · wielding after drop **0**  
+> `Delver  HP 80/80  ATK 15  DEF 6  Gold 238  XP 119  Carry 6.7/60.0kg  wielding Notched Shortsword [dmg 5] (2.5kg, 25g)  wearing Grave Shroud`
 
 **5.4** Same 113 commands. Before: 30 blows, 247 damage, dead in the boss room. After: 33 blows,
 59 damage, alive. Why are there *more* blows?
@@ -218,7 +233,8 @@ jshell --class-path target/classes scripts/worldcount.jsh 2>/dev/null
 
 **6.1** Write the two counts and the `worldcount` line.
 
-> ✍️ _your answer_
+> chest-content call sites **5** · instanceof Chest **3**  
+> worldcount: `loot 31  monsters 27  boss-room getChests 1`
 
 **6.2** Five call sites read a chest's contents. Name the files they are in.
 
@@ -246,7 +262,8 @@ bash scripts/verify_wk14.sh | tail -1
 
 **7.1** Write the three diff counts and the list of files.
 
-> ✍️ _your answer_
+> CompositeIterator **0** · TakeCommand **0** · Room **0**  
+> Files that name LockedChest: BossRoomPopulator.java, TurnSnapshot.java, UnlockCommand.java
 
 **7.2** `take` cannot reach inside a locked hoard and `TakeCommand.java` did not change. Explain
 how, naming the one method that makes it true.
@@ -256,6 +273,8 @@ how, naming the one method that makes it true.
 **7.3** Paste the `worldcount` line. Loot went from 35 to ___ and monsters from 26 to ___.
 Account for the loot change item by item, and say what the monster number proves.
 
+> worldcount: `loot 30  monsters 27  boss-room getChests 0` (before: `loot 31  monsters 27  boss-room getChests 1`)
+>
 > ✍️ _your answer_
 
 **7.4** `boss-room getChests` went from 1 to 0, and the hoard is still on the floor. Was your
@@ -266,6 +285,8 @@ Account for the loot change item by item, and say what the monster number proves
 **7.5** Paste the `WALK | grep` output. Which line shows protection and which shows the proxy
 getting out of the way?
 
+> `WALK | grep -n "Tyrant's"` printed nothing: my dungeon is laid out differently from the reference map, so the fixed walkthrough never reaches the boss room.
+>
 > ✍️ _your answer_
 
 **7.6** The "locked" line says `11.5kg`. An empty chest weighs 5.0kg. What did the proxy just tell a
@@ -275,7 +296,7 @@ player who has not found the key, and is that a defect?
 
 **7.7** File count and harness line.
 
-> ✍️ _your answer_
+> **108** Java files · `verify_wk14.sh`: **48 / 49** (the one miss is "the walkthrough opens the hoard", for the reason in 7.5)
 
 ---
 
