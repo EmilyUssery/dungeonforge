@@ -3,6 +3,7 @@ package dungeonforge.factory;
 import dungeonforge.core.Monster;
 import dungeonforge.core.Room;
 import dungeonforge.items.Chest;
+import dungeonforge.items.Item;
 
 import java.util.List;
 
@@ -38,7 +39,7 @@ public abstract class RoomPopulator {
 
         Chest chest = createChest(depth);
         if (chest != null && !chest.isEmpty()) {
-            room.addItem(chest);      // WEEK 13: a chest is a floor item like any other
+            room.addItem(present(chest, depth));      // WEEK 13: a chest is a floor item like any other
         }
     }
 
@@ -47,6 +48,12 @@ public abstract class RoomPopulator {
 
     /** A HOOK. Subclasses MAY override; most do not. Default: no chest. */
     protected Chest createChest(int depth) { return null; }
+
+    /**
+     * WEEK 14 -- a HOOK: how the finished chest is put in the room. The default puts the chest
+     * itself there; a subclass may put something that stands in for it.
+     */
+    protected Item present(Chest chest, int depth) { return chest; }
 
     /** For the sprint review, so a level can report what kind of rooms it produced. */
     public abstract String kind();

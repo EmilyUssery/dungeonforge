@@ -1,7 +1,9 @@
 package dungeonforge.commands;
 
 import dungeonforge.core.Combat;
+import dungeonforge.core.DungeonLevel;
 import dungeonforge.core.Room;
+import dungeonforge.events.EventType;
 import dungeonforge.events.GameEvent;
 
 /** WEEK 7 -- COMMAND. */
@@ -21,9 +23,15 @@ public class MoveCommand extends AbstractCommand {
             bus().message("There is no way " + direction + ".");
             return false;
         }
+        DungeonLevel from = ctx.getWorld().levelContaining(room());
         ctx.setCurrentRoom(next);
+        DungeonLevel to = ctx.getWorld().levelContaining(next);
         Combat.restAfterRoom(player());
         bus().publish(GameEvent.message("You go " + direction + "."));
+        if (to.getDepth() != from.getDepth()) {
+            bus().publish(GameEvent.of(EventType.LEVEL_ENTERED,
+                    "depth", to.getDepth(), "theme", to.getThemeName()));
+        }
         return true;
     }
 

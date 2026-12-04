@@ -2,6 +2,8 @@ package dungeonforge.factory;
 
 import dungeonforge.core.Monster;
 import dungeonforge.items.Chest;
+import dungeonforge.items.Item;
+import dungeonforge.items.LockedChest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +16,9 @@ import java.util.List;
  * Method decided HOW MANY; Abstract Factory decided WHICH.
  */
 public class BossRoomPopulator extends RoomPopulator {
+
+    /** WEEK 14 -- the lock on the hoard. LevelGenerator cuts the matching key. */
+    public static final String HOARD_LOCK = "hoard";
 
     public BossRoomPopulator(ThemeKit theme) { super(theme); }
 
@@ -33,5 +38,11 @@ public class BossRoomPopulator extends RoomPopulator {
         chest.add(theme.createLoot(depth + 1));
         chest.add(theme.createLoot(depth + 1));
         return chest;
+    }
+
+    /** WEEK 14 -- the hoard goes in the room behind a lock (PROXY). */
+    @Override
+    protected Item present(Chest chest, int depth) {
+        return new LockedChest(chest, HOARD_LOCK);
     }
 }

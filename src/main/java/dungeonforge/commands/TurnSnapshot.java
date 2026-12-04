@@ -4,8 +4,10 @@ import dungeonforge.behavior.CombatStrategy;
 import dungeonforge.core.Monster;
 import dungeonforge.core.Player;
 import dungeonforge.core.Room;
+import dungeonforge.items.Armor;
 import dungeonforge.items.Chest;
 import dungeonforge.items.Item;
+import dungeonforge.items.LockedChest;
 import dungeonforge.items.Weapon;
 import dungeonforge.states.MonsterState;
 
@@ -42,6 +44,9 @@ public final class TurnSnapshot {
     /** WEEK 13 (US-10.3): what EVERY container held, at any depth, keyed by identity. */
     private final Map<Chest, List<Item>> chestContents = new IdentityHashMap<>();
     private final Weapon equipped;
+    private final Armor worn;
+    /** WEEK 14 (US-11.3): one undo action per locked chest in the room. */
+    private final List<Runnable> lockMementos = new ArrayList<>();
 
     private final Map<Monster, Integer> monsterHp = new IdentityHashMap<>();
     private final Map<Monster, CombatStrategy> monsterStrategies = new IdentityHashMap<>();
@@ -57,13 +62,16 @@ public final class TurnSnapshot {
         this.xp = player.getXp();
         this.inventory = new ArrayList<>(player.getInventory());
         this.equipped = player.getEquippedWeapon();
+        this.worn = player.getWornArmor();
 
         this.monsters = new ArrayList<>(room.getMonsters());
         this.floorItems = new ArrayList<>(room.getFloorItems());
         // The shallow copy above records WHICH objects were in the room. This records what each
         // container HELD. The composite walk finds containers at any depth, so no recursion here.
         for (java.util.Iterator<Item> it = room.contents(); it.hasNext(); ) {
-            if (it.next() instanceof Chest c) chestContents.put(c, new ArrayList<>(c.getContents()));
+            Item i = it.next();
+            if (i instanceof Chest c) chestContents.put(c, new ArrayList<>(c.getContents()));
+            if (i instanceof LockedChest lc) lockMementos.add(lc.memento());
         }
 
         for (Monster m : room.getMonsters()) {
@@ -84,6 +92,7 @@ public final class TurnSnapshot {
         player.getInventory().clear();
         player.getInventory().addAll(inventory);
         player.equip(equipped);
+        player.wear(worn);
 
         room.getMonsters().clear();
         room.getMonsters().addAll(monsters);          // brings back anything that fled
@@ -93,6 +102,7 @@ public final class TurnSnapshot {
             e.getKey().getContents().clear();
             e.getKey().getContents().addAll(e.getValue());
         }
+        for (Runnable putBack : lockMementos) putBack.run();
 
         for (Map.Entry<Monster, Integer> e : monsterHp.entrySet()) {
             e.getKey().setHp(e.getValue());
@@ -106,4 +116,4 @@ public final class TurnSnapshot {
     }
 
     public Room getRoom() { return room; }
-}
+}
