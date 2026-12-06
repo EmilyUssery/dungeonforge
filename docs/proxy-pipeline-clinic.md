@@ -153,12 +153,19 @@ mvn -q test 2>&1 | grep 'ERROR\]   ' | sed 's/:[0-9].*//'
 Paste what fails. Then write the two lines of code a `TakeCommand` could now use to empty a locked
 hoard. Put the code back.
 
-> ✍️ _your answer_
+> With `getSubject()` added, 1 test failed: `theProxyNeverHandsOutTheRealChest` ("getSubject would be a hole in the lock"). Two lines a `TakeCommand` could then use to empty a locked hoard without a key:
+> 
+> ```java
+> for (Item loot : lc.getSubject().getContents()) player().addItem(loot);
+> lc.getSubject().getContents().clear();
+> ```
+> 
+> The chest would still say locked, but it would be empty. A proxy must never hand out the object it protects. Code put back.
 
 **D4.4** `TurnSnapshot` needed the contents to make undo work, and it was not given them. What
 was it given instead, and why is that safer?
 
-> ✍️ _your answer_
+> It was given a `memento()` instead: a small `Runnable` that the `LockedChest` makes for itself, which puts the lock and the contents back exactly as they were when undo runs it. That is safer because `TurnSnapshot` can restore the chest but can never read, list or take what is inside, so the lock still cannot be bypassed. Only `LockedChest` itself ever touches the real chest (like a safe with a reset button: the cleaner can reset it but cannot open it).
 
 ---
 
