@@ -5,6 +5,8 @@ import dungeonforge.core.GameWorld;
 import dungeonforge.core.Player;
 import dungeonforge.core.Room;
 import dungeonforge.events.EventBus;
+import dungeonforge.events.EventType;
+import dungeonforge.events.GameEvent;
 import dungeonforge.states.*;
 
 import java.util.List;
@@ -28,6 +30,7 @@ public class GameContext {
 
     private Room currentRoom;
     private boolean running = true;
+    private boolean won;
 
     private GameState state = new ExploringState();
 
@@ -73,6 +76,20 @@ public class GameContext {
     public boolean isRunning()           { return running; }
     public void stop()                   { this.running = false; }
     public GameState getState() { return state; }
+    public boolean isWon()               { return won; }
+
+    /**
+     * WEEK 15 (US-12.3): the delve can be won. Pays out the treasure, publishes the one
+     * DELVE_SURVIVED that two listeners have waited for since Week 5, and ends the game. Does
+     * nothing for a dead player, a game that is already over, or a victory already claimed.
+     */
+    public void claimVictory(int treasure) {
+        if (won || !player.isAlive() || state.isTerminal()) return;
+        won = true;
+        player.addGold(treasure);
+        bus.publish(GameEvent.of(EventType.DELVE_SURVIVED, "gold", player.getGold()));
+        transitionTo(new GameOverState());
+    }
 
     public void openPack() {transitionTo(new InventoryState());}
     public void closePack() {transitionTo(new ExploringState());}

@@ -7,6 +7,7 @@ import dungeonforge.session.GameSession;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,16 +64,27 @@ public final class Main {
                 session.runLine(line);
             }
         } else {
-            BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-            String line;
-            while (session.isRunning()) {
-                System.out.print(session.prompt());
-                System.out.flush();
-                if ((line = in.readLine()) == null) break;
-                System.out.println();
-                session.runLine(line);
-            }
+            play(session, new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)), System.out);
         }
         System.out.println(session.epilogue());
+    }
+
+    /**
+     * WEEK 15 (US-12.2): the console's read loop, on its own so a test can drive it. The prompt
+     * is printed before every line read, and nothing is read once the session has stopped.
+     */
+    static void play(GameSession session, BufferedReader in, PrintStream out) {
+        try {
+            String line;
+            while (session.isRunning()) {
+                out.print(session.prompt());
+                out.flush();
+                if ((line = in.readLine()) == null) break;
+                out.println();
+                session.runLine(line);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 }

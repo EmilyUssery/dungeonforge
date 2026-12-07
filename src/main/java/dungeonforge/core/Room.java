@@ -20,12 +20,27 @@ public class Room {
     /** WEEK 7 (provided): where you can walk from here. Week 10's generators make this a real graph. */
     private final Map<String, Room> exits = new LinkedHashMap<>();
 
+    /** WEEK 15 (US-12.1): where this room sits on its level's grid. East is +x, south is +y. */
+    private int x, y;
+    private boolean placed;
+
     public Room(String id) {
         this.id = id;
         this.flavor = "";
     }
 
     public String getId()               { return id; }
+
+    public int getX()                   { return x; }
+    public int getY()                   { return y; }
+    public boolean isPlaced()           { return placed; }
+
+    /** WEEK 15 (US-12.1): LevelGenerator calls this once, when the room gets its square. */
+    public void placeAt(int x, int y) {
+        this.x = x;
+        this.y = y;
+        this.placed = true;
+    }
     public String getFlavor()           { return flavor; }
     public void setFlavor(String f)     { this.flavor = f; }
     public List<Monster> getMonsters()  { return monsters; }
