@@ -50,7 +50,6 @@ public class DungeonForgeApp extends Application {
         // quitting ends the window, as it ends the console program
         vm.runningProperty().addListener((obs, was, now) -> { if (!now) stage.close(); });
         stage.show();
-        root.requestFocus();
     }
 
     /** The controllers on offer: replay first only when --replay=FILE was given; play always. */

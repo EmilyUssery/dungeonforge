@@ -1,5 +1,6 @@
 package dungeonforge.gui;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
@@ -131,7 +132,14 @@ public class DungeonView {
         commandField.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) { mapPane.requestFocus(); e.consume(); }
         });
-        mapPane.sceneProperty().addListener((obs, was, scene) -> { if (scene != null) listenForKeys(scene); });
+        mapPane.sceneProperty().addListener((obs, was, scene) -> {
+            if (scene == null) return;
+            listenForKeys(scene);
+            // JavaFX gives the first focus to the first text box it finds. Start on the map
+            // instead, so the arrow keys walk at once instead of typing into the box.
+            Platform.runLater(mapPane::requestFocus);
+        });
+        mapPane.setOnMousePressed(e -> mapPane.requestFocus());
         repaint();
     }
 
