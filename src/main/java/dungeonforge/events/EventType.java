@@ -16,5 +16,7 @@ public enum EventType {
     ROOM_CLEARED,
     PLAYER_DIED,
     DELVE_SURVIVED,
-    MESSAGE
+    MESSAGE,
+    /** WEEK 15 (US-12.4): the end of one runLine. Prints nothing; the GUI refreshes on it. */
+    TURN_ENDED
 }

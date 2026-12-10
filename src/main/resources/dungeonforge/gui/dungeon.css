@@ -1,0 +1,13 @@
+/* WEEK 15 (US-12.5) - looks only. Nothing in here changes what the window does. */
+.root-pane        { -fx-background-color: #2b2b2b; -fx-font-size: 13px; }
+.label            { -fx-text-fill: #d0d0d0; }
+.header           { -fx-background-color: #232323; }
+.title            { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #e0d7a8; }
+.mode             { -fx-text-fill: #9ec3e6; -fx-font-weight: bold; }
+.outcome          { -fx-text-fill: #f0c060; -fx-font-weight: bold; -fx-font-size: 15px; }
+.heading          { -fx-text-fill: #e0d7a8; -fx-font-weight: bold; }
+.key-help         { -fx-text-fill: #9a9a9a; -fx-font-size: 12px; }
+.progress-bar > .bar { -fx-background-color: #c94a4a; }
+.list-view, .tree-view { -fx-background-color: #1f1f1f; -fx-control-inner-background: #1f1f1f; }
+.list-cell, .tree-cell { -fx-text-fill: #d8d8d8; }
+.toggle-button:selected { -fx-base: #6a5d2e; }
