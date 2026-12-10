@@ -1,0 +1,107 @@
+equip sword
+north
+attack
+attack
+take vial of still water
+take grave shroud
+equip grave shroud
+north
+north
+attack
+attack
+north
+attack
+attack
+north
+attack
+north
+attack
+attack
+attack
+north
+down
+south
+attack
+south
+east
+attack
+east
+attack
+attack
+attack
+west
+west
+north
+east
+attack
+take scorched plate
+equip scorched plate
+north
+attack
+take scorched plate
+north
+attack
+down
+north
+attack
+attack
+attack
+attack
+attack
+north
+east
+east
+attack
+attack
+south
+south
+attack
+attack
+west
+attack
+attack
+attack
+attack
+down
+take key
+north
+attack
+attack
+attack
+attack
+north
+attack
+attack
+take ice magic
+south
+south
+south
+south
+attack
+attack
+attack
+north
+north
+east
+attack
+attack
+attack
+take ice magic
+west
+west
+east
+east
+east
+attack
+attack
+attack
+attack
+attack
+attack
+attack
+attack
+look
+unlock
+status
+quests
+quit

@@ -11,6 +11,7 @@ import dungeonforge.events.AchievementSystem;
 import dungeonforge.events.CombatLog;
 import dungeonforge.events.DamageMeter;
 import dungeonforge.events.EventBus;
+import dungeonforge.events.EventType;
 import dungeonforge.events.GameEvent;
 import dungeonforge.events.GameEventListener;
 import dungeonforge.events.QuestTracker;
@@ -142,6 +143,9 @@ public final class GameSession {
         command.execute();
         history.push(command);
         ctx.syncState();
+        // WEEK 15 (US-12.4): one TURN_ENDED per line, refused and blank lines included. It prints
+        // nothing; it tells a view "the turn is over, pull the state now" -- once, not once per event.
+        bus.publish(GameEvent.of(EventType.TURN_ENDED, "line", line == null ? "" : line));
     }
 
     // ------------------------------------------------------------------ narrow, read-only

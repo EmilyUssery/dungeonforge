@@ -69,14 +69,20 @@ public class LegacyBestiaryAdapter implements MonsterSource {
     }
 
     /** DMG "2d6+3" -> count * floor((sides + 1) / 2) + bonus = 2 * 3 + 3 = 9. "1d4" has no bonus. */
-    private static int attackFrom(String dice) {
-        String expr = dice.trim().toLowerCase();
-        int d = expr.indexOf('d');
-        int plus = expr.indexOf('+');
-        int count = Integer.parseInt(expr.substring(0, d));
-        int sides = Integer.parseInt(plus < 0 ? expr.substring(d + 1) : expr.substring(d + 1, plus));
-        int bonus = plus < 0 ? 0 : Integer.parseInt(expr.substring(plus + 1));
-        return count * ((sides + 1) / 2) + bonus;
+    /**
+     * WEEK 15 (US-12.2): the average of a dice expression such as "2d6+3". Spaces and case are
+     * ignored, the bonus keeps its sign, and the average is rounded down once for the whole roll
+     * (count * (sides + 1) / 2), not once per die. A blow is never worth less than 1.
+     */
+    public static int attackFrom(String dice) {
+        String e = dice.replace(" ", "").toLowerCase();
+        int d = e.indexOf('d');
+        if (d < 0) return Math.max(1, Integer.parseInt(e));
+        int sign = Math.max(e.indexOf('+', d), e.indexOf('-', d));
+        int count = Integer.parseInt(e.substring(0, d));
+        int sides = Integer.parseInt(sign < 0 ? e.substring(d + 1) : e.substring(d + 1, sign));
+        int bonus = sign < 0 ? 0 : Integer.parseInt(e.substring(sign));
+        return Math.max(1, count * (sides + 1) / 2 + bonus);
     }
 
     /** ZONE 1..4 -> the theme names this engine uses. */

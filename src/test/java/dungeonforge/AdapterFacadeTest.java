@@ -60,9 +60,11 @@ class AdapterFacadeTest {
     @Test
     void diceExpressionsBecomeFlatAttackValues() {
         List<MonsterDef> defs = adapter().definitions();
-        assertEquals(9, byId(defs, "crypt_warden").attack,  "2d6+3 -> 2*3 + 3");
+        // WEEK 15 (US-12.2): these used to say 9 and 5. Those numbers pinned the bug: the old
+        // code rounded each die down (2 * 3 + 3) instead of the whole roll (2 * 7 / 2 + 3).
+        assertEquals(10, byId(defs, "crypt_warden").attack, "2d6+3 -> 2 * 7 / 2 + 3, rounded down once");
         assertEquals(2, byId(defs, "grave_moth").attack,    "1d4 with no bonus -> floor(5/2)");
-        assertEquals(5, byId(defs, "hoarfrost_elk").attack, "2d4+1 -> 2*2 + 1");
+        assertEquals(6, byId(defs, "hoarfrost_elk").attack, "2d4+1 -> 2 * 5 / 2 + 1");
     }
 
     @Test

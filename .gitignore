@@ -16,3 +16,7 @@ saves/
 .DS_Store
 Thumbs.db
 *.bundle
+
+# Unzipped lab starters. Only the root-level folders: src/main/java/dungeonforge must stay.
+/dungeonforge/
+/__MACOSX/

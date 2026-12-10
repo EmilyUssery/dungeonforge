@@ -62,8 +62,4 @@ public class Chest implements Item {
         return name + " (" + String.format("%.1f", getWeight()) + "kg, " + getValue() + "g, "
                 + contents.size() + " item" + (contents.size() == 1 ? "" : "s") + ")";
     }
-
-    /** @deprecated duplicates {@link #getValue()} now that a chest is an Item. */
-    @Deprecated
-    public int totalValue() { return getValue(); }
 }

@@ -1,5 +1,6 @@
 package dungeonforge.commands;
 
+import dungeonforge.factory.BossRoomPopulator;
 import dungeonforge.items.Item;
 import dungeonforge.items.Key;
 import dungeonforge.items.LockedChest;
@@ -11,13 +12,10 @@ public class UnlockCommand extends AbstractCommand {
 
     @Override
     protected boolean doExecute() {
-        LockedChest target = null;
-        for (Item i : room().getFloorItems()) {
-            if (i instanceof LockedChest lc && lc.isLocked() && matches(lc)) {
-                target = lc;
-                break;
-            }
-        }
+        // WEEK 15 (US-12.3): the floor first, then the pack, so a hoard carried off still locked
+        // can be opened where you stand.
+        LockedChest target = firstLockedMatch(room().getFloorItems());
+        if (target == null) target = firstLockedMatch(player().getInventory());
         if (target == null) {
             bus().message("There is nothing locked here.");
             return false;
@@ -25,11 +23,19 @@ public class UnlockCommand extends AbstractCommand {
         for (Item i : player().getInventory()) {
             if (i instanceof Key k && target.unlock(k)) {
                 bus().message("The " + k.getName() + " turns. " + target.getName() + " opens.");
+                if (BossRoomPopulator.HOARD_LOCK.equals(k.opens())) ctx.claimVictory(target.getValue());
                 return true;
             }
         }
         bus().message("You have no key that fits the " + target.getName() + ".");
         return false;
+    }
+
+    private LockedChest firstLockedMatch(java.util.List<Item> items) {
+        for (Item i : items) {
+            if (i instanceof LockedChest lc && lc.isLocked() && matches(lc)) return lc;
+        }
+        return null;
     }
 
     private boolean matches(Item i) {
