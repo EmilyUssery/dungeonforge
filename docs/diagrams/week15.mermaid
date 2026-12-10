@@ -1,0 +1,580 @@
+---
+config:
+  layout: elk
+---
+classDiagram
+    direction TB
+
+    %% Week 15 (Sprint 12): MVC. This diagram shows the classes that changed this week
+    %% and the new gui/ package. Earlier weeks' classes are in week14.mermaid.
+
+    namespace TIDY_UP_US12_1_TO_12_3 {
+        class Main {
+            <<final>>
+            +String VERSION$
+            -Main()
+            +main(String[] args)$ void
+            ~play(GameSession session, BufferedReader in, PrintStream out)$ void
+            +banner()$ String
+        }
+        class Room {
+            -String id
+            -String flavor
+            -List~Monster~ monsters
+            -List~Item~ floorItems
+            -Map~String,Room~ exits
+            -int x
+            -int y
+            -boolean placed
+            +Room(String id)
+            +getX() int
+            +getY() int
+            +isPlaced() boolean
+            +placeAt(int x, int y) void
+            +getId() String
+            +link(String direction, Room to) void
+            +addItem(Item i) void
+            +getFloorItems() List~Item~
+            +getChests() List~Chest~
+            +contents() Iterator~Item~
+            +asContents() Iterable~Item~
+            +getFlavor() String
+            +hasLivingMonsters() boolean
+            +getMonsters() List~Monster~
+            +getExits() Map~String,Room~
+            +setFlavor(String f) void
+            +addMonster(Monster m) void
+            +getExit(String direction) Room
+            +firstLivingIn() Monster
+        }
+        class LevelGenerator {
+            <<abstract, Template Method>>
+            #String[] DIRECTIONS$
+            -Map~String,Room~ cells
+            +LevelGenerator()
+            +final generate(int depth, ThemeKit theme, int roomCount, boolean isFinalLevel) DungeonLevel
+            +shapeName()* String
+            #final tryConnect(Room a, String direction, Room b) boolean
+            #connect(Room a, String direction, Room b) void
+            #roomAt(int x, int y) Room
+            #dx(String direction)$ int
+            #dy(String direction)$ int
+            -startGrid(DungeonLevel level) void
+            #connectRooms(DungeonLevel level)* void
+            #addShortcuts(DungeonLevel level) void
+            -createRooms(int depth, ThemeKit theme, int roomCount) DungeonLevel
+            -markEntrance(DungeonLevel level, ThemeKit theme) void
+            -populateRooms(DungeonLevel level, ThemeKit theme, int depth, boolean isFinalLevel) void
+            #decorate(DungeonLevel level, ThemeKit theme) void
+            -enforceReachability(DungeonLevel level) void
+            -opposite(String direction)$ String
+            -populatorFor(ThemeKit theme, boolean isBossRoom) RoomPopulator
+        }
+        class RingGenerator {
+            +RingGenerator()
+            +shapeName() String
+            #connectRooms(DungeonLevel level) void
+        }
+        class CaveGenerator {
+            +CaveGenerator()
+            +shapeName() String
+            #connectRooms(DungeonLevel level) void
+            #addShortcuts(DungeonLevel level) void
+        }
+        class GameContext {
+            -GameWorld world
+            -Player player
+            -EventBus bus
+            -Combat combat
+            -CommandHistory history
+            -Room currentRoom
+            -boolean running
+            -GameState state
+            -boolean won
+            +GameContext(GameWorld world, Player player, EventBus bus, Combat combat, CommandHistory history)
+            +stop() void
+            +getState() GameState
+            +syncState() void
+            +isRunning() boolean
+            +getPlayer() Player
+            +getCombat() Combat
+            +setCurrentRoom(Room r) void
+            +runMonsterTurns() void
+            +getBus() EventBus
+            +allowedVerbs() List~String~
+            +getCurrentRoom() Room
+            +getWorld() GameWorld
+            +transitionTo(GameState next) void
+            +getHistory() CommandHistory
+            +closePack() void
+            +openPack() void
+            +isWon() boolean
+            +claimVictory(int treasure) void
+        }
+        class UnlockCommand {
+            +UnlockCommand(GameContext ctx, String args)
+            #doExecute() boolean
+            -matches(Item i) boolean
+            +getDescription() String
+        }
+        class GameOverState {
+            -List~String~ VERBS$
+            +GameOverState()
+            +name() String
+            +onEnter(GameContext ctx) void
+            +isTerminal() boolean
+            +availableCommands() List~String~
+        }
+        class DamageMeter {
+            -EventBus bus
+            -Player player
+            -double fraction
+            -boolean haveWarned
+            +DamageMeter(EventBus bus, Player player, double threshold)
+            +onEvent(GameEvent event) void
+        }
+        class LegacyBestiaryAdapter {
+            <<Adapter>>
+            -LegacyBestiary adaptee
+            -String sourceName
+            -List~String~ notes
+            +LegacyBestiaryAdapter(LegacyBestiary adaptee, String sourceName)
+            +sourceName() String
+            +definitions() List~MonsterDef~
+            +translationNotes() List~String~
+            -hitPointsFrom(String hitDice)$ int
+            +attackFrom(String dice)$ int
+            -themeFrom(String zone)$ String
+            -experienceFor(String legacyId, int hp, int attack) int
+            -strategyFrom(String legacyId, String ai) String
+        }
+        class Chest {
+            <<Composite>>
+            -double TARE_WEIGHT_KG$
+            -String name
+            -List~Item~ contents
+            +Chest(String name)
+            +getName() String
+            +isEmpty() boolean
+            +add(Item item) void
+            +remove(Item item) boolean
+            +getContents() List~Item~
+            +directCount() int
+            +getWeight() double
+            +getValue() int
+            +children() Iterator~Item~
+            +describe() String
+        }
+    }
+
+    namespace MODEL_FACADE_AND_EVENTS {
+        class GameSession {
+            <<final, Facade>>
+            -double DANGER_FRACTION$
+            -Player player
+            -GameWorld world
+            -EventBus bus
+            -CommandHistory history
+            -GameContext ctx
+            -CommandParser parser
+            -List~String~ transcript
+            -GameSession(Player p, GameWorld w, EventBus b, CommandHistory h, GameContext c, CommandParser cp)
+            +start(String playerName, GameEventListener... views)$ GameSession
+            +buildWorldOnly(String playerName)$ GameWorld
+            -buildWorld(Player player)$ GameWorld
+            -monsterSources()$ List~MonsterSource~
+            -newPlayer(String name)$ Player
+            +runLine(String line) void
+            +isRunning() boolean
+            +getPlayer() Player
+            +getWorld() GameWorld
+            +getContext() GameContext
+            +getBus() EventBus
+            +getHistory() CommandHistory
+            +listenerCount() int
+            +transcript() List~String~
+            +prompt() String
+            +epilogue() String
+        }
+        class EventBus {
+            <<final>>
+            -List~GameEventListener~ listeners
+            +EventBus()
+            +message(String text) void
+            +publish(GameEvent event) void
+            +subscribe(GameEventListener listener) void
+            +unsubscribe(GameEventListener listener) void
+            +listenerCount() int
+        }
+        class GameEventListener {
+            <<interface>>
+            +onEvent(GameEvent event)* void
+        }
+        class EventType {
+            <<enumeration>>
+            DAMAGE_DEALT
+            DAMAGE_TAKEN
+            MONSTER_DIED
+            MONSTER_FLED
+            MONSTER_HEALED
+            PLAYER_HEALED
+            MONSTER_STATE_CHANGED
+            STRATEGY_CHANGED
+            XP_GAINED
+            GOLD_GAINED
+            LEVEL_ENTERED
+            ROOM_CLEARED
+            PLAYER_DIED
+            DELVE_SURVIVED
+            MESSAGE
+            TURN_ENDED
+        }
+        class CombatLog {
+            -Deque~String~ lines
+            -int maxLines
+            +CombatLog(int maxLines)
+            +size() int
+            +clear() void
+            -format(GameEvent e) String
+            +onEvent(GameEvent event) void
+            +getLines() List~String~
+        }
+        class GameState {
+            <<interface>>
+            +name()* String
+            +onExit(GameContext ctx) void
+            +onEnter(GameContext ctx) void
+            +isTerminal() boolean
+            +availableCommands()* List~String~
+        }
+        class Item {
+            <<interface>>
+            +getName()* String
+            +getValue()* int
+            +describe() String
+            +getWeight()* double
+            +children() Iterator~Item~
+            +isContainer() boolean
+        }
+        class Player {
+            -int gold
+            -int xp
+            -List~Item~ inventory
+            -Weapon equippedWeapon
+            -Armor wornArmor
+            +Player(String name)
+            +addItem(Item i) void
+            +describe() String
+            +equip(Weapon w) Weapon
+            +getInventory() List~Item~
+            +getAttackPower() int
+            +lifesteal() int
+            +carryCapacity() double
+            +carriedWeight() double
+            +canCarry(Item extra) boolean
+            +getEquippedWeapon() Weapon
+            +unequip() Weapon
+            +getWornArmor() Armor
+            +wear(Armor armor) Armor
+            +getDefense() int
+            +removeItem(Item i) boolean
+            +findItem(String query) Item
+            +setGold(int g) void
+            +setXp(int x) void
+            +getGold() int
+            +getXp() int
+            +addGold(int g) void
+            +addXp(int x) void
+        }
+        class LockedChest {
+            <<Protection Proxy>>
+            -Chest subject
+            -String lockId
+            -boolean locked
+            +LockedChest(Chest subject, String lockId)
+            +isLocked() boolean
+            +unlock(Key key) boolean
+            +getName() String
+            +getWeight() double
+            +getValue() int
+            +children() Iterator~Item~
+            +describe() String
+            +memento() Runnable
+        }
+    }
+
+    namespace MVC_VIEW_MODEL {
+        class GameViewModel {
+            <<Observer, View Model>>
+            -GameSession session
+            -int refreshes
+            -CombatLog formatter
+            -Set~String~ seen
+            -ReadOnlyIntegerWrapper hp
+            -ReadOnlyIntegerWrapper maxHp
+            -ReadOnlyStringWrapper title
+            -ReadOnlyStringWrapper location
+            -ReadOnlyStringWrapper mode
+            -ReadOnlyStringWrapper stats
+            -ReadOnlyStringWrapper gear
+            -ReadOnlyStringWrapper outcome
+            -ReadOnlyBooleanWrapper over
+            -ReadOnlyBooleanWrapper running
+            -ReadOnlyObjectWrapper~MapSnapshot~ map
+            -ReadOnlyObjectWrapper~PackNode~ pack
+            -ObservableList~String~ logView
+            -ObservableList~String~ actionsView
+            +watch(GameSession session) void
+            +onEvent(GameEvent event) void
+            -refresh() void
+            +refreshCount() int
+            +hpProperty() ReadOnlyIntegerProperty
+            +maxHpProperty() ReadOnlyIntegerProperty
+            +hpFractionBinding() DoubleBinding
+            +titleProperty() ReadOnlyStringProperty
+            +locationProperty() ReadOnlyStringProperty
+            +modeProperty() ReadOnlyStringProperty
+            +statsProperty() ReadOnlyStringProperty
+            +gearProperty() ReadOnlyStringProperty
+            +outcomeProperty() ReadOnlyStringProperty
+            +overProperty() ReadOnlyBooleanProperty
+            +runningProperty() ReadOnlyBooleanProperty
+            +mapProperty() ReadOnlyObjectProperty~MapSnapshot~
+            +packProperty() ReadOnlyObjectProperty~PackNode~
+            +getLog() ObservableList~String~
+            +getActions() ObservableList~String~
+        }
+        class MapSnapshot {
+            <<record>>
+            +List~Tile~ tiles
+            +int width
+            +int height
+            +Tile here
+            +List~Link~ links
+            +of(GameContext ctx, Set~String~ seen)$ MapSnapshot
+            +at(int x, int y) Tile
+        }
+        class MapSnapshot_Tile["MapSnapshot.Tile"] {
+            <<record>>
+            +int x
+            +int y
+            +String roomId
+            +String door
+            +boolean seen
+            +boolean here
+            +Kind kind
+            +double monsterHealth
+        }
+        class MapSnapshot_Link["MapSnapshot.Link"] {
+            <<record>>
+            +int x1
+            +int y1
+            +int x2
+            +int y2
+        }
+        class MapSnapshot_Kind["MapSnapshot.Kind"] {
+            <<enumeration>>
+            EMPTY
+            MONSTER
+            STAIRS
+            LOOT
+        }
+        class PackNode {
+            <<record>>
+            +String label
+            +List~PackNode~ children
+            +isLeaf() boolean
+            +of(Player player)$ PackNode
+            -of(Item item, String mark)$ PackNode
+        }
+    }
+
+    namespace MVC_VIEW {
+        class DungeonView {
+            <<View, Composite of nodes>>
+            -Label titleLabel
+            -Label locationLabel
+            -Label modeLabel
+            -ProgressBar hpBar
+            -Pane mapPane
+            -Canvas mapCanvas
+            -ListView~String~ logList
+            -TreeView~String~ packTree
+            -FlowPane actionBar
+            -TextField commandField
+            -GameViewModel vm
+            -List~GameController~ controllers
+            -List~TileRenderer~ looks
+            -GameController current
+            -MapPainter painter
+            +DungeonView(GameViewModel vm, List~GameController~ controllers)
+            -initialize() void
+            -onSend() void
+            -onStep() void
+            -use(GameController next) void
+            -repaint() void
+            -showPack(PackNode root) void
+            -showActions() void
+            -showToolbar() void
+        }
+        class MapPainter {
+            -Canvas canvas
+            -TileRenderer renderer
+            +MapPainter(Canvas canvas)
+            +setRenderer(TileRenderer renderer) void
+            +frameFor(MapSnapshot map, double w, double h)$ Frame
+            +tileAt(MapSnapshot map, double w, double h, double px, double py)$ Tile
+            +paint(MapSnapshot map) void
+        }
+        class MapPainter_Frame["MapPainter.Frame"] {
+            <<record>>
+            +double left
+            +double top
+            +double size
+        }
+        class DungeonForgeApp {
+            <<Application>>
+            +start(Stage stage) void
+            ~controllersFor(Map~String,String~ named, GameSession session)$ List~GameController~
+            +main(String[] args)$ void
+        }
+        class Launcher {
+            <<final>>
+            +main(String[] args)$ void
+        }
+        class Palette {
+            <<final>>
+        }
+    }
+
+    namespace MVC_CONTROLLER {
+        class GameController {
+            <<interface, Strategy>>
+            +name() String
+            +keyHelp() String
+            +submit(String line) void
+            +keyPressed(KeyCode key) boolean
+        }
+        class PlayController {
+            -Map~KeyCode,String~ KEYS$
+            -GameSession session
+            +PlayController(GameSession session)
+            +name() String
+            +keyHelp() String
+            +submit(String line) void
+            +keyPressed(KeyCode key) boolean
+        }
+        class ReplayController {
+            -Set~KeyCode~ NEXT$
+            -GameSession session
+            -List~String~ script
+            -int played
+            +ReplayController(GameSession session, List~String~ script)
+            +readScript(Path file)$ List~String~
+            +step() boolean
+            +played() int
+            +name() String
+            +keyHelp() String
+            +submit(String line) void
+            +keyPressed(KeyCode key) boolean
+        }
+    }
+
+    namespace RENDERER_STRATEGY {
+        class TileRenderer {
+            <<interface, Strategy>>
+            +name() String
+            +drawTile(GraphicsContext g, Tile tile, double x, double y, double size) void
+            +reveals(Tile tile) boolean
+        }
+        class TilesRenderer {
+            +name() String
+            +drawTile(GraphicsContext g, Tile t, double x, double y, double size) void
+        }
+        class AsciiRenderer {
+            +name() String
+            +drawTile(GraphicsContext g, Tile t, double x, double y, double size) void
+        }
+        class FogOfWarRenderer {
+            <<Decorator>>
+            -TileRenderer inner
+            +FogOfWarRenderer(TileRenderer inner)
+            +name() String
+            +reveals(Tile t) boolean
+            +drawTile(GraphicsContext g, Tile t, double x, double y, double size) void
+        }
+    }
+
+    %% Week 15: the tidy-up (US-12.1, US-12.2, US-12.3)
+    LevelGenerator ..> Room : placeAt(x, y) - one room per square
+    UnlockCommand ..> GameContext : claimVictory() when the hoard opens
+    GameContext ..> GameOverState : won -> transitionTo
+    Main ..> GameSession : play() prints prompt() before every read
+
+    %% Week 15: MVC - Observer (model -> view model)
+    GameEventListener <|.. GameViewModel : implements (Observer)
+    EventBus ..> GameViewModel : publish(TURN_ENDED) -> refresh once per turn
+    GameSession ..> EventType : runLine publishes TURN_ENDED
+    GameViewModel ..> GameSession : reads only (getContext, getPlayer)
+    GameViewModel *-- CombatLog : formatter (same lines as the transcript)
+    GameViewModel ..> MapSnapshot : of(ctx, seen)
+    GameViewModel ..> PackNode : of(player)
+    MapSnapshot *-- "1..*" MapSnapshot_Tile : tiles
+    MapSnapshot *-- MapSnapshot_Link : links
+    MapSnapshot_Tile --> MapSnapshot_Kind : kind
+    PackNode *-- PackNode : children (built from Item.children())
+    PackNode ..> Item : children()
+
+    %% Week 15: MVC - Composite (the view)
+    DungeonForgeApp ..> GameSession : start(name, vm) - one model
+    DungeonForgeApp ..> GameViewModel : new GameViewModel()
+    DungeonForgeApp ..> DungeonView : setControllerFactory(type -> new DungeonView(vm, controllers))
+    Launcher ..> DungeonForgeApp : Application.launch
+    DungeonView --> GameViewModel : binds to, reads only
+    DungeonView o-- "1..*" GameController : controllers, one current
+    DungeonView *-- MapPainter : painter
+    MapPainter ..> MapPainter_Frame : frameFor / tileAt
+    MapPainter ..> MapSnapshot : paints
+
+    %% Week 15: MVC - Strategy (controllers and looks)
+    GameController <|.. PlayController : implements
+    GameController <|.. ReplayController : implements
+    PlayController --> GameSession : runLine(word)
+    ReplayController --> GameSession : runLine(next scripted line)
+    MapPainter o-- TileRenderer : renderer (setRenderer swaps)
+    TileRenderer <|.. TilesRenderer : implements
+    TileRenderer <|.. AsciiRenderer : implements
+    TileRenderer <|.. FogOfWarRenderer : implements
+    FogOfWarRenderer o-- TileRenderer : inner (Decorator)
+    TilesRenderer ..> Palette : colours
+    AsciiRenderer ..> Palette : colours
+    GameSession *-- EventBus : bus
+    GameSession *-- GameContext : ctx
+    EventBus o-- GameEventListener : subscribers
+    GameEventListener <|.. CombatLog : implements
+    GameEventListener <|.. DamageMeter : implements
+    GameContext --> GameState : state
+    GameState <|.. GameOverState : implements
+    LevelGenerator <|-- RingGenerator : extends
+    LevelGenerator <|-- CaveGenerator : extends
+    Item <|.. Chest : implements (Composite)
+    Item <|.. LockedChest : implements (Proxy)
+    LockedChest o-- Chest : subject
+    UnlockCommand ..> LockedChest : unlock()
+    GameContext --> Player : player
+
+    note for LevelGenerator "Week 15 (US-12.1): opposite() fixed ('ease' was a typo, so east came back south).\nEvery room gets a square: entrance (0,0), east +x, south +y.\ntryConnect only links rooms one square apart; connect() throws if it cannot."
+    note for RingGenerator "Week 15 (US-12.1): a real loop round a rectangle -\nnorth, east, south, west. An odd count hangs the spare room west of room 0."
+    note for GameContext "Week 15 (US-12.3): claimVictory() publishes DELVE_SURVIVED,\npays the hoard and goes to Game Over. No undo after victory."
+    note for GameSession "Week 15 (US-12.4): runLine publishes ONE TURN_ENDED per line.\nThe only model change the whole GUI needed (2 files, 8 lines)."
+    classDef mvcm fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef mvcv fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    classDef mvcc fill:#fff3e0,stroke:#ef6c00,stroke-width:2px
+    cssClass "GameViewModel,MapSnapshot,PackNode" mvcm
+    cssClass "DungeonView,MapPainter,DungeonForgeApp" mvcv
+    cssClass "GameController,PlayController,ReplayController,TileRenderer,TilesRenderer,AsciiRenderer,FogOfWarRenderer" mvcc
+    note for GameViewModel "Week 15 (US-12.4): OBSERVER on the EventBus and observable itself.\nPulls the whole state once per TURN_ENDED (undo restores HP without an event).\nRead-only face: private ReadOnly*Wrappers, unmodifiable lists built ONCE as\nfields (a fresh wrapper would be garbage-collected with its listeners).\nNo runLine, no takeDamage, no javafx.scene."
+    note for DungeonView "Week 15 (US-12.5): the VIEW. JavaFX calls it the fx:controller,\nbut in MVC it is the View: a COMPOSITE of nodes from dungeon.fxml.\nKnows the view model and GameController - never GameSession,\nnever PlayController or ReplayController."
+    note for GameController "Week 15 (US-12.6): STRATEGY. Play turns keys into console words;\nReplay steps a script. Both drive ONE GameSession, so a player can\ntake over a replay halfway. The GUI wrote no Command of its own."
+    note for FogOfWarRenderer "Week 15 (US-12.6): a DECORATOR on the TileRenderer strategy.\nWeek 9's decorators ADDED damage; this one TAKES AWAY - it shows only\nwhere you are, where you have been and the doors out."
+    note for Room "Week 15 (US-12.1): every room has a square. Entrance at (0,0),\neast +x, south +y; tryConnect only links rooms one square apart.\nWeek 13: one collection, a chest lies on the floor like any Item."

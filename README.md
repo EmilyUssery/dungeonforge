@@ -6,20 +6,32 @@ Textbook: Freeman & Robson, *Head First Design Patterns*, 2nd ed.
 
 ## Status
 
-**Week 12 — v0.12.0.** A playable, seeded dungeon crawler: four themed levels, monsters with
-swappable tactics and a lifecycle, quests and achievements, undo and replay, stackable weapon
-enchantments, generated level shapes, ten monsters adapted from a legacy CSV bestiary, and one
-`GameSession` facade that assembles the whole game. 158 tests, green on every PR.
+**Week 15 — v0.15.0.** The same game now has **two interfaces**: the text console and a
+**JavaFX window** (MVC). The window shows a map you can walk with the arrow keys, WASD or the
+mouse, your health and stats, the log, your pack as a tree, and one button per action. It can
+also replay a recorded game and let you take over halfway. The dungeon can now be won (unlock
+the Tyrant's hoard), every door leads back the way you came, and every level can be drawn on a
+grid. 282 tests, green on every PR.
 
 ## Run it
 
 ```bash
-mvn test                                       # 158 tests, should be green
-mvn exec:java                                  # play (type 'help')
+mvn test                                       # 282 tests, should be green
+mvn javafx:run                                 # play in the window (Week 15)
+mvn exec:java                                  # play in the console (type 'help')
 mvn exec:java -Dexec.args="--seed=42"          # same seed = same dungeon
 mvn exec:java -Dexec.args="--script=demo.txt"  # replay a recorded session
 mvn exec:java -Dexec.args="--report"           # level-invariant report, then exit
 ```
+
+Watch the winning walkthrough in the window (Space, Enter, Right or N plays the next line;
+click `play` to take over). On Windows PowerShell keep the quotes round the whole `-D` part:
+
+```bash
+mvn javafx:run "-Djavafx.args=--replay=scripts/walkthrough15.txt"
+```
+
+From an IDE, run `dungeonforge.gui.Launcher` (not `DungeonForgeApp` directly).
 
 Requires **JDK 21**.
 
@@ -79,6 +91,6 @@ Filled in as the semester goes. By Week 16 this table is the portfolio piece.
 | 9 | Decorator | `items/Weapon`, `BasicWeapon`, `WeaponDecorator` (+ Flaming, Frost, Vampiric, Keen), `EnchantmentRegistry` | Enchantments stack in any order and any number without one class per combination. |
 | 10 | Template Method | `generate/LevelGenerator.generate()` (final) + Corridor/Cave/Ring/Spoke generators, `GeneratorRegistry` | One fixed algorithm for building a level; each shape fills in only the steps that differ, and reachability is enforced once, for every shape. |
 | 12 | Adapter / Facade | `factory/MonsterSource` + `legacy/LegacyBestiaryAdapter` → `legacy/LegacyBestiary`; `session/GameSession` | The adapter brings ten monsters from a CSV nobody here designed, without changing `MonsterFactory`; the facade is the one place the game is assembled and the one copy of a turn. |
-| 13 | Composite / Iterator | | |
-| 14 | Pipeline / Proxy | | |
-| 15 | MVC (compound) | | |
+| 13 | Composite / Iterator | `items/Item.children()`, `items/Chest`; `core/CompositeIterator`, `Room.contents()` | A chest is an item that holds items, so weight, value and `take` work through nesting without special cases; one iterator walks the whole tree. |
+| 14 | Pipeline / Proxy | `damage/DamagePipeline` + `DamageStep`s (StateMultiplier, RangedPenalty, Defense, MinimumDamage); `items/LockedChest` | Damage is a fixed series of small steps, so defense was one new class; the locked chest has the same interface as a chest but hides its contents until a key opens it. |
+| 15 | MVC (compound: Observer + Composite + Strategy) | Model: `session/GameSession`; view model: `gui/GameViewModel` (+ `MapSnapshot`, `PackNode`); view: `gui/DungeonView` + `dungeon.fxml`, `MapPainter`; controllers: `gui/GameController` (Play, Replay); looks: `gui/TileRenderer` (Tiles, Ascii, FogOfWar) | A second interface without a second game: the window observes the model, is built as a tree of nodes, and hands input to swappable controllers. The model outside `gui/` changed 2 files, 8 lines. |
